@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кафе — лабораторная работа №3</title>
+  <style>
+    :root { --brown: #5b3a29; --cream: #fbf5ec; --accent: #c8702a; --ok: #2e7d32; --bad: #b00020; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: var(--cream); color: #2b2018; }
+    header { background: var(--brown); color: #fff; padding: 28px 16px; text-align: center; }
+    header h1 { margin: 0 0 6px; font-size: 32px; }
+    header p { margin: 0; opacity: .85; }
+    main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+    section { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h2 { margin-top: 0; color: var(--brown); border-bottom: 2px solid var(--accent); padding-bottom: 6px; }
+    h3 { margin: 18px 0 8px; color: var(--accent); }
+    .dish { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed #ddd; }
+    .dish small { color: #777; }
+    .stop { color: var(--bad); font-size: 13px; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input, select { width: 100%; padding: 9px; font-size: 16px; margin-top: 4px; }
+    button { margin-top: 16px; padding: 10px 20px; font-size: 16px; background: var(--accent); color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+    #result { margin-top: 18px; font-size: 18px; }
+    .error { color: var(--bad); }
+    .good { color: var(--ok); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>☕ Кафе</h1>
+    <p>Меню и контроль времени подачи заказов</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Меню</h2>
+      <div id="menu">Загрузка меню…</div>
+    </section>
+
+    <section>
+      <h2>Контроль времени подачи заказа</h2>
+      <p>Выберите заказ (плановое время подставится само) и укажите фактическое время подачи. Формат времени: ЧЧ.ММ.СС.</p>
+
+      <label>Заказ
+        <select id="order"></select>
+      </label>
+      <label>Плановое время подачи
+        <input id="plannedTime" placeholder="18.45.00">
+      </label>
+      <label>Фактическое время подачи
+        <input id="actualTime" placeholder="18.52.30">
+      </label>
+      <button id="send">Рассчитать</button>
+
+      <div id="result"></div>
+    </section>
+  </main>
+
+  <script>
+    const API = '/api/v1';
+    const menu = document.getElementById('menu');
+    const orderSelect = document.getElementById('order');
+    const plannedInput = document.getElementById('plannedTime');
+    const actualInput = document.getElementById('actualTime');
+    const result = document.getElementById('result');
+    let orders = [];
+
+    // Меню: категории и блюда, полученные от сервера
+    async function loadMenu() {
+      try {
+        const [cats, dishes] = await Promise.all([
+          fetch(API + '/dish-categories').then((r) => r.json()),
+          fetch(API + '/dishes').then((r) => r.json()),
+        ]);
+        menu.innerHTML = '';
+        for (const cat of cats.data) {
+          const items = dishes.data.filter((d) => d.categoryCode === cat.code);
+          if (items.length === 0) continue;
+          const title = document.createElement('h3');
+          title.textContent = cat.title;
+          menu.appendChild(title);
+          for (const d of items) {
+            const row = document.createElement('div');
+            row.className = 'dish';
+            const left = document.createElement('span');
+            left.textContent = d.name + ' ';
+            const weight = document.createElement('small');
+            weight.textContent = `${d.weightGrams} г`;
+            left.appendChild(weight);
+            if (!d.isAvailable) {
+              const stop = document.createElement('span');
+              stop.className = 'stop';
+              stop.textContent = ' — в стоп-листе';
+              left.appendChild(stop);
+            }
+            const price = document.createElement('strong');
+            price.textContent = d.price.toFixed(2) + ' BYN';
+            row.append(left, price);
+            menu.appendChild(row);
+          }
+        }
+      } catch (e) {
+        menu.textContent = 'Не удалось загрузить меню';
+      }
+    }
+
+    // Список заказов для выбора
+    async function loadOrders() {
+      try {
+        const body = await fetch(API + '/orders').then((r) => r.json());
+        orders = body.data;
+        for (const o of orders) {
+          const opt = document.createElement('option');
+          opt.value = o.id;
+          opt.textContent = `${o.orderNumber} (стол ${o.tableNumber})`;
+          orderSelect.appendChild(opt);
+        }
+        fillPlanned();
+      } catch (e) {
+        result.className = 'error';
+        result.textContent = 'Не удалось загрузить заказы';
+      }
+    }
+
+    function fillPlanned() {
+      const order = orders.find((o) => o.id === orderSelect.value);
+      if (order) plannedInput.value = order.plannedServeTime;
+    }
+
+    const RESULT_TEXT = {
+      LATE: 'Заказ подан позже планового времени',
+      EARLY: 'Заказ подан раньше планового времени',
+      ON_TIME: 'Заказ подан точно в срок',
+    };
+
+    // Отправка двух значений времени на сервер
+    async function calculate() {
+      const query = new URLSearchParams({
+        plannedTime: plannedInput.value,
+        actualTime: actualInput.value,
+      });
+      result.className = '';
+      try {
+        const response = await fetch(API + '/serve-time-diff?' + query);
+        const body = await response.json();
+        if (response.ok) {
+          result.className = body.data.result === 'LATE' ? 'error' : 'good';
+          result.textContent = `Прошло секунд: ${body.data.seconds}. ${RESULT_TEXT[body.data.result]}.`;
+        } else {
+          result.className = 'error';
+          result.textContent = 'Ошибка: ' + body.error.details[0].message;
+        }
+      } catch (e) {
+        result.className = 'error';
+        result.textContent = 'Не удалось связаться с сервером';
+      }
+    }
+
+    orderSelect.addEventListener('change', fillPlanned);
+    document.getElementById('send').addEventListener('click', calculate);
+    loadMenu();
+    loadOrders();
+  </script>
+</body>
+</html>

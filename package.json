@@ -1,0 +1,13 @@
+{
+  "name": "lab3-time-diff",
+  "version": "1.0.0",
+  "description": "Лабораторная №3, вариант 13: секунды между двумя значениями времени",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
