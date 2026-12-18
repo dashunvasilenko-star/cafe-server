@@ -1,0 +1,305 @@
+
+openapi: 3.0.3
+
+info:
+  title: Cafe API
+  description: API информационной системы кафе
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Локальный сервер
+
+tags:
+  - name: Categories
+    description: Категории блюд
+  - name: Dishes
+    description: Блюда и напитки
+  - name: Orders
+    description: Заказы
+  - name: Order Items
+    description: Позиции заказов
+  - name: Administration
+    description: Администрирование
+  - name: Time
+    description: Расчёт времени
+
+paths:
+
+  /dish-categories:
+    get:
+      tags:
+        - Categories
+      summary: Получить список категорий блюд
+      responses:
+        '200':
+          description: Список категорий успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                        title:
+                          type: string
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /dishes:
+    get:
+      tags:
+        - Dishes
+      summary: Получить список блюд и напитков
+      parameters:
+        - name: categoryCode
+          in: query
+          required: false
+          description: Код категории блюд
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Список блюд успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        description:
+                          type: string
+                        price:
+                          type: number
+                        isAvailable:
+                          type: boolean
+        '400':
+          description: Некорректный код категории
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /orders:
+    get:
+      tags:
+        - Orders
+      summary: Получить список заказов
+      responses:
+        '200':
+          description: Список заказов успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        orderNumber:
+                          type: string
+                        accountId:
+                          type: string
+                          nullable: true
+                        tableNumber:
+                          type: integer
+                        statusCode:
+                          type: string
+                        plannedServeTime:
+                          type: string
+                          format: date-time
+                        actualServeTime:
+                          type: string
+                          format: date-time
+                          nullable: true
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /order-items:
+    get:
+      tags:
+        - Order Items
+      summary: Получить список позиций заказов
+      responses:
+        '200':
+          description: Список позиций успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        orderId:
+                          type: string
+                          format: uuid
+                        dishId:
+                          type: string
+                          format: uuid
+                        quantity:
+                          type: integer
+                        unitPrice:
+                          type: number
+                        statusCode:
+                          type: string
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /serve-time-diff:
+    get:
+      tags:
+        - Time
+      summary: Рассчитать разницу между плановым и фактическим временем подачи
+      parameters:
+        - name: plannedTime
+          in: query
+          required: true
+          description: Плановое время подачи
+          schema:
+            type: string
+            example: '2026-12-18T15:00:00'
+        - name: actualTime
+          in: query
+          required: true
+          description: Фактическое время подачи
+          schema:
+            type: string
+            example: '2026-12-18T15:15:00'
+      responses:
+        '200':
+          description: Разница во времени успешно рассчитана
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      plannedTime:
+                        type: string
+                      actualTime:
+                        type: string
+                      seconds:
+                        type: integer
+                      result:
+                        type: string
+        '400':
+          description: Ошибка проверки входных данных
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /admin/check:
+    get:
+      tags:
+        - Administration
+      summary: Проверить доступ администратора
+      description: Доступ разрешён только пользователям с ролью ADMIN.
+      parameters:
+        - name: X-User-Id
+          in: header
+          required: true
+          description: Идентификатор учётной записи
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Доступ разрешён
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      role:
+                        type: string
+                        example: ADMIN
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+components:
+  responses:
+    Unauthorized:
+      description: Необходимо войти в систему
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Forbidden:
+      description: Недостаточно прав доступа
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    TooManyRequests:
+      description: Превышено допустимое количество запросов
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    ServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: FORBIDDEN
+            message:
+              type: string
+              example: Недостаточно прав доступа
