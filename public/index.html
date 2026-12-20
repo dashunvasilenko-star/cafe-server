@@ -95,7 +95,7 @@
               left.appendChild(stop);
             }
             const price = document.createElement('strong');
-            price.textContent = d.price.toFixed(2) + ' BYN';
+            price.textContent = Number(d.price).toFixed(2) + ' BYN';
             row.append(left, price);
             menu.appendChild(row);
           }
