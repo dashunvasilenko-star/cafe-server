@@ -125,7 +125,16 @@
 
     function fillPlanned() {
       const order = orders.find((o) => o.id === orderSelect.value);
-      if (order) plannedInput.value = order.plannedServeTime;
+
+      if (order) {
+        const time = String(order.plannedServeTime).match(
+          /(\d{2})[:.](\d{2})[:.](\d{2})/
+        );
+
+        plannedInput.value = time
+          ? `${time[1]}.${time[2]}.${time[3]}`
+          : '';
+      }
     }
 
     const RESULT_TEXT = {
