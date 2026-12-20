@@ -16,11 +16,11 @@ tags:
   - name: Dishes
     description: Блюда и напитки
   - name: Orders
-    description: Заказы
+    description: Заказы и их статусы
   - name: Order Items
     description: Позиции заказов
   - name: Administration
-    description: Администрирование
+    description: Администрирование и операторы
   - name: Time
     description: Расчёт времени
 
@@ -48,8 +48,50 @@ paths:
                           type: string
                         title:
                           type: string
+                        sortOrder:
+                          type: integer
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /order-statuses:
+    get:
+      tags:
+        - Orders
+      summary: Получить список статусов заказов
+      responses:
+        '200':
+          description: Список статусов успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrderStatus'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /order-item-statuses:
+    get:
+      tags:
+        - Order Items
+      summary: Получить список статусов позиций заказа
+      responses:
+        '200':
+          description: Список статусов успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrderItemStatus'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -76,22 +118,127 @@ paths:
                   data:
                     type: array
                     items:
-                      type: object
-                      properties:
-                        id:
-                          type: string
-                        name:
-                          type: string
-                        description:
-                          type: string
-                        price:
-                          type: number
-                        isAvailable:
-                          type: boolean
+                      $ref: '#/components/schemas/Dish'
         '400':
-          description: Некорректный код категории
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    post:
+      tags:
+        - Dishes
+      summary: Создать новое блюдо
+      description: Доступно только администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DishCreate'
+      responses:
+        '201':
+          description: Блюдо успешно создано
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Dish'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /dishes/{dishId}:
+    parameters:
+      - name: dishId
+        in: path
+        required: true
+        description: Идентификатор блюда
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags:
+        - Dishes
+      summary: Получить блюдо по идентификатору
+      responses:
+        '200':
+          description: Блюдо успешно получено
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Dish'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    patch:
+      tags:
+        - Dishes
+      summary: Изменить данные блюда
+      description: Доступно только администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DishUpdate'
+      responses:
+        '200':
+          description: Данные блюда успешно изменены
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Dish'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    delete:
+      tags:
+        - Dishes
+      summary: Удалить блюдо
+      description: Доступно только администратору. Нельзя удалить блюдо, используемое в заказах.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: Блюдо успешно удалено
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -111,29 +258,239 @@ paths:
                   data:
                     type: array
                     items:
-                      type: object
-                      properties:
-                        id:
-                          type: string
-                          format: uuid
-                        orderNumber:
-                          type: string
-                        accountId:
-                          type: string
-                          nullable: true
-                        tableNumber:
-                          type: integer
-                        statusCode:
-                          type: string
-                        plannedServeTime:
-                          type: string
-                          format: date-time
-                        actualServeTime:
-                          type: string
-                          format: date-time
-                          nullable: true
+                      $ref: '#/components/schemas/Order'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    post:
+      tags:
+        - Orders
+      summary: Создать новый заказ
+      description: Доступно оператору и администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+      responses:
+        '201':
+          description: Заказ успешно создан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /orders/{orderId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: Идентификатор заказа
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags:
+        - Orders
+      summary: Получить заказ по идентификатору
+      responses:
+        '200':
+          description: Заказ успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    patch:
+      tags:
+        - Orders
+      summary: Изменить данные заказа
+      description: Доступно оператору и администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderUpdate'
+      responses:
+        '200':
+          description: Заказ успешно изменён
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    delete:
+      tags:
+        - Orders
+      summary: Удалить заказ
+      description: Доступно только администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: Заказ успешно удалён
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /orders/{orderId}/items:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: Идентификатор заказа
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      tags:
+        - Order Items
+      summary: Добавить позицию в заказ
+      description: Доступно оператору и администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderItemCreate'
+      responses:
+        '201':
+          description: Позиция успешно добавлена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrderItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DishUnavailable'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /orders/{orderId}/items/{itemId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: Идентификатор заказа
+        schema:
+          type: string
+          format: uuid
+      - name: itemId
+        in: path
+        required: true
+        description: Идентификатор позиции заказа
+        schema:
+          type: string
+          format: uuid
+
+    patch:
+      tags:
+        - Order Items
+      summary: Изменить позицию заказа
+      description: Доступно оператору и администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderItemUpdate'
+      responses:
+        '200':
+          description: Позиция успешно изменена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrderItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    delete:
+      tags:
+        - Order Items
+      summary: Удалить позицию из заказа
+      description: Доступно только администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: Позиция успешно удалена
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -153,25 +510,158 @@ paths:
                   data:
                     type: array
                     items:
-                      type: object
-                      properties:
-                        id:
-                          type: string
-                          format: uuid
-                        orderId:
-                          type: string
-                          format: uuid
-                        dishId:
-                          type: string
-                          format: uuid
-                        quantity:
-                          type: integer
-                        unitPrice:
-                          type: number
-                        statusCode:
-                          type: string
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
+                      $ref: '#/components/schemas/OrderItem'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /operators:
+    get:
+      tags:
+        - Administration
+      summary: Получить список операторов
+      description: Доступно только администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Список операторов успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Operator'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    post:
+      tags:
+        - Administration
+      summary: Создать учётную запись оператора
+      description: Доступно только администратору.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperatorCreate'
+      responses:
+        '201':
+          description: Оператор успешно создан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                      role:
+                        type: string
+                        example: OPERATOR
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Пользователь с таким email уже существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /operators/{operatorId}:
+    patch:
+      tags:
+        - Administration
+      summary: Изменить данные оператора
+      description: Доступно только администратору.
+      parameters:
+        - name: operatorId
+          in: path
+          required: true
+          description: Идентификатор оператора
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperatorUpdate'
+      responses:
+        '200':
+          description: Данные оператора успешно изменены
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Operator'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Оператор не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /admin/check:
+    get:
+      tags:
+        - Administration
+      summary: Проверить доступ администратора
+      description: Доступ разрешён только пользователям с ролью ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Доступ разрешён
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      role:
+                        type: string
+                        example: ADMIN
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -215,52 +705,24 @@ paths:
                       result:
                         type: string
         '400':
-          description: Ошибка проверки входных данных
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
-          $ref: '#/components/responses/ServerError'
-
-  /admin/check:
-    get:
-      tags:
-        - Administration
-      summary: Проверить доступ администратора
-      description: Доступ разрешён только пользователям с ролью ADMIN.
-      parameters:
-        - name: X-User-Id
-          in: header
-          required: true
-          description: Идентификатор учётной записи
-          schema:
-            type: string
-            format: uuid
-      responses:
-        '200':
-          description: Доступ разрешён
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      message:
-                        type: string
-                      role:
-                        type: string
-                        example: ADMIN
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/ServerError'
 
 components:
+
+  parameters:
+    UserId:
+      name: X-User-Id
+      in: header
+      required: true
+      description: Идентификатор учётной записи пользователя
+      schema:
+        type: string
+        format: uuid
+
   responses:
     Unauthorized:
       description: Необходимо войти в систему
@@ -271,6 +733,34 @@ components:
 
     Forbidden:
       description: Недостаточно прав доступа
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    ValidationError:
+      description: Переданные данные не прошли проверку
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Запрашиваемый ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Conflict:
+      description: Конфликт при выполнении операции
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    DishUnavailable:
+      description: Блюдо временно недоступно
       content:
         application/json:
           schema:
@@ -291,6 +781,7 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
+
     ErrorResponse:
       type: object
       properties:
@@ -303,3 +794,241 @@ components:
             message:
               type: string
               example: Недостаточно прав доступа
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+
+    Dish:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoryCode:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+        weightGrams:
+          type: integer
+        isAvailable:
+          type: boolean
+
+    DishCreate:
+      type: object
+      required:
+        - categoryCode
+        - name
+        - price
+        - weightGrams
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+        weightGrams:
+          type: integer
+          minimum: 0
+        isAvailable:
+          type: boolean
+          default: true
+
+    DishUpdate:
+      type: object
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+        weightGrams:
+          type: integer
+          minimum: 0
+        isAvailable:
+          type: boolean
+
+    OrderStatus:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        sortOrder:
+          type: integer
+
+    OrderItemStatus:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        readinessPercent:
+          type: integer
+        sortOrder:
+          type: integer
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        accountId:
+          type: string
+          format: uuid
+          nullable: true
+        tableNumber:
+          type: integer
+        statusCode:
+          type: string
+        plannedServeTime:
+          type: string
+          format: date-time
+        actualServeTime:
+          type: string
+          format: date-time
+          nullable: true
+
+    OrderCreate:
+      type: object
+      required:
+        - orderNumber
+        - tableNumber
+        - statusCode
+        - plannedServeTime
+      properties:
+        orderNumber:
+          type: string
+        accountId:
+          type: string
+          format: uuid
+          nullable: true
+        tableNumber:
+          type: integer
+        statusCode:
+          type: string
+        plannedServeTime:
+          type: string
+          format: date-time
+
+    OrderUpdate:
+      type: object
+      properties:
+        tableNumber:
+          type: integer
+        statusCode:
+          type: string
+        plannedServeTime:
+          type: string
+          format: date-time
+        actualServeTime:
+          type: string
+          format: date-time
+          nullable: true
+
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        dishId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+        statusCode:
+          type: string
+
+    OrderItemCreate:
+      type: object
+      required:
+        - dishId
+        - quantity
+      properties:
+        dishId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+
+    OrderItemUpdate:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        statusCode:
+          type: string
+
+    Operator:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          type: string
+          example: OPERATOR
+        isBlocked:
+          type: boolean
+
+    OperatorCreate:
+      type: object
+      required:
+        - email
+        - password
+        - fullName
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        fullName:
+          type: string
+
+    OperatorUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        isBlocked:
+          type: boolean

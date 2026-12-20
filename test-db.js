@@ -1,13 +1,11 @@
 const { connectDB } = require('./db');
 
 async function testConnection() {
-    let connection;
-
     try {
-        connection = await connectDB();
+        const connection = await connectDB();
 
         const result = await connection.promises.query(
-            'SELECT DB_NAME() AS databaseName'
+            'SELECT current_database() AS "databaseName"'
         );
 
         console.log('Проверка успешна!');
@@ -15,10 +13,6 @@ async function testConnection() {
 
     } catch (error) {
         console.log('Ошибка проверки:', error.message);
-    } finally {
-        if (connection) {
-            await connection.promises.close();
-        }
     }
 }
 

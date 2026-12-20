@@ -1,22 +1,17 @@
 {
   "name": "lab3-time-diff",
   "version": "1.0.0",
-  "description": "Лабораторная №3, вариант 13: секунды между двумя значениями времени",
+  "description": "Серверная часть информационной системы кафе",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
   },
   "dependencies": {
-    "bcrypt": "^6.0.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "msnodesqlv8": "^6.3.1",
-    "mssql": "^12.8.9",
+    "pg": "^8.23.1",
     "swagger-ui-express": "^5.0.1",
     "yamljs": "^0.3.0"
-  },
-  "devDependencies": {
-    "@apidevtools/swagger-cli": "^4.0.4"
   }
 }
