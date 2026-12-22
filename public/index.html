@@ -1,175 +1,659 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Кафе — лабораторная работа №3</title>
+  <title>Кафе — информационная система</title>
+
   <style>
-    :root { --brown: #5b3a29; --cream: #fbf5ec; --accent: #c8702a; --ok: #2e7d32; --bad: #b00020; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: var(--cream); color: #2b2018; }
-    header { background: var(--brown); color: #fff; padding: 28px 16px; text-align: center; }
-    header h1 { margin: 0 0 6px; font-size: 32px; }
-    header p { margin: 0; opacity: .85; }
-    main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
-    section { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-    h2 { margin-top: 0; color: var(--brown); border-bottom: 2px solid var(--accent); padding-bottom: 6px; }
-    h3 { margin: 18px 0 8px; color: var(--accent); }
-    .dish { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed #ddd; }
-    .dish small { color: #777; }
-    .stop { color: var(--bad); font-size: 13px; }
-    label { display: block; margin-top: 12px; font-weight: bold; }
-    input, select { width: 100%; padding: 9px; font-size: 16px; margin-top: 4px; }
-    button { margin-top: 16px; padding: 10px 20px; font-size: 16px; background: var(--accent); color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
-    #result { margin-top: 18px; font-size: 18px; }
-    .error { color: var(--bad); }
-    .good { color: var(--ok); }
+    :root {
+      --brown: #5b3a29;
+      --cream: #fbf5ec;
+      --accent: #c8702a;
+      --ok: #2e7d32;
+      --bad: #b00020;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Georgia, 'Times New Roman', serif;
+      background: var(--cream);
+      color: #2b2018;
+    }
+
+    header {
+      background: var(--brown);
+      color: white;
+      padding: 20px 24px;
+    }
+
+    .header-content {
+      max-width: 1000px;
+      margin: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 30px;
+    }
+
+    header p {
+      margin: 0;
+      opacity: .85;
+    }
+
+    .header-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, .swagger-link {
+      padding: 10px 16px;
+      font-size: 15px;
+      background: var(--accent);
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      font-family: inherit;
+    }
+
+    .header-buttons button,
+    .header-buttons .swagger-link {
+      background: white;
+      color: var(--brown);
+    }
+
+    button:hover, .swagger-link:hover {
+      opacity: .85;
+    }
+
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    section {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+
+    h2 {
+      margin-top: 0;
+      color: var(--brown);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 6px;
+    }
+
+    h3 {
+      margin: 18px 0 8px;
+      color: var(--accent);
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px;
+      font-size: 16px;
+      margin-top: 4px;
+    }
+
+    .dish {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #ddd;
+    }
+
+    .dish small {
+      color: #777;
+    }
+
+    .stop {
+      color: var(--bad);
+      font-size: 13px;
+    }
+
+    #result, .message {
+      margin-top: 18px;
+      font-size: 16px;
+    }
+
+    .error {
+      color: var(--bad);
+    }
+
+    .good {
+      color: var(--ok);
+    }
+
+    .account-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .account-bar button {
+      margin-top: 0;
+    }
+
+    /* Окна авторизации и регистрации */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 430px;
+      position: relative;
+    }
+
+    .close {
+      position: absolute;
+      right: 14px;
+      top: 10px;
+      background: transparent;
+      color: var(--brown);
+      font-size: 24px;
+      padding: 0 8px;
+      margin: 0;
+    }
+
+    @media (max-width: 600px) {
+      .header-content {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .header-buttons {
+        width: 100%;
+      }
+
+      .header-buttons button,
+      .header-buttons .swagger-link {
+        flex: 1;
+        text-align: center;
+      }
+
+      section {
+        padding: 15px;
+      }
+    }
   </style>
 </head>
+
 <body>
-  <header>
-    <h1>☕ Кафе</h1>
-    <p>Меню и контроль времени подачи заказов</p>
-  </header>
 
-  <main>
-    <section>
-      <h2>Меню</h2>
-      <div id="menu">Загрузка меню…</div>
-    </section>
+<header>
+  <div class="header-content">
+    <div>
+      <h1>☕ Кафе</h1>
+      <p>Меню и контроль времени подачи заказов</p>
+    </div>
 
-    <section>
-      <h2>Контроль времени подачи заказа</h2>
-      <p>Выберите заказ (плановое время подставится само) и укажите фактическое время подачи. Формат времени: ЧЧ.ММ.СС.</p>
+    <div class="header-buttons">
+      <button id="openLogin">Войти</button>
+      <button id="openRegister">Регистрация</button>
+      <a class="swagger-link" href="/api-docs" target="_blank">
+        Swagger API
+      </a>
+    </div>
+  </div>
+</header>
 
-      <label>Заказ
-        <select id="order"></select>
+<main>
+
+  <div class="account-bar" id="accountBar" style="display:none">
+    <span id="userInfo"></span>
+    <button id="logoutButton">Выйти</button>
+  </div>
+
+  <section>
+    <h2>Меню</h2>
+    <div id="menu">Загрузка меню…</div>
+  </section>
+
+  <section>
+    <h2>Контроль времени подачи заказа</h2>
+
+    <p>
+      Выберите заказ (плановое время подставится автоматически)
+      и укажите фактическое время подачи.
+      Формат времени: ЧЧ.ММ.СС.
+    </p>
+
+    <label>
+      Заказ
+      <select id="order"></select>
+    </label>
+
+    <label>
+      Плановое время подачи
+      <input id="plannedTime" placeholder="18.45.00">
+    </label>
+
+    <label>
+      Фактическое время подачи
+      <input id="actualTime" placeholder="18.52.30">
+    </label>
+
+    <button id="send">Рассчитать</button>
+
+    <div id="result"></div>
+  </section>
+
+</main>
+
+<!-- Окно авторизации -->
+<div class="modal" id="loginModal">
+  <div class="modal-content">
+    <button class="close" id="closeLogin">&times;</button>
+
+    <h2>Вход в систему</h2>
+
+    <form id="loginForm">
+      <label>
+        Электронная почта
+        <input type="email" id="email"
+               placeholder="Введите электронную почту" required>
       </label>
-      <label>Плановое время подачи
-        <input id="plannedTime" placeholder="18.45.00">
+
+      <label>
+        Пароль
+        <input type="password" id="password"
+               placeholder="Введите пароль" required>
       </label>
-      <label>Фактическое время подачи
-        <input id="actualTime" placeholder="18.52.30">
+
+      <button type="submit">Войти</button>
+    </form>
+
+    <div id="loginMessage" class="message"></div>
+  </div>
+</div>
+
+<!-- Окно регистрации -->
+<div class="modal" id="registerModal">
+  <div class="modal-content">
+    <button class="close" id="closeRegister">&times;</button>
+
+    <h2>Регистрация</h2>
+
+    <form id="registerForm">
+      <label>
+        ФИО
+        <input type="text" id="registerName"
+               placeholder="Введите ФИО" required>
       </label>
-      <button id="send">Рассчитать</button>
 
-      <div id="result"></div>
-    </section>
-  </main>
+      <label>
+        Электронная почта
+        <input type="email" id="registerEmail"
+               placeholder="Введите электронную почту" required>
+      </label>
 
-  <script>
-    const API = '/api/v1';
-    const menu = document.getElementById('menu');
-    const orderSelect = document.getElementById('order');
-    const plannedInput = document.getElementById('plannedTime');
-    const actualInput = document.getElementById('actualTime');
-    const result = document.getElementById('result');
-    let orders = [];
+      <label>
+        Пароль
+        <input type="password" id="registerPassword"
+               placeholder="Придумайте пароль" required minlength="6">
+      </label>
 
-    // Меню: категории и блюда, полученные от сервера
-    async function loadMenu() {
-      try {
-        const [cats, dishes] = await Promise.all([
-          fetch(API + '/dish-categories').then((r) => r.json()),
-          fetch(API + '/dishes').then((r) => r.json()),
-        ]);
-        menu.innerHTML = '';
-        for (const cat of cats.data) {
-          const items = dishes.data.filter((d) => d.categoryCode === cat.code);
-          if (items.length === 0) continue;
-          const title = document.createElement('h3');
-          title.textContent = cat.title;
-          menu.appendChild(title);
-          for (const d of items) {
-            const row = document.createElement('div');
-            row.className = 'dish';
-            const left = document.createElement('span');
-            left.textContent = d.name + ' ';
-            const weight = document.createElement('small');
-            weight.textContent = `${d.weightGrams} г`;
-            left.appendChild(weight);
-            if (!d.isAvailable) {
-              const stop = document.createElement('span');
-              stop.className = 'stop';
-              stop.textContent = ' — в стоп-листе';
-              left.appendChild(stop);
-            }
-            const price = document.createElement('strong');
-            price.textContent = Number(d.price).toFixed(2) + ' BYN';
-            row.append(left, price);
-            menu.appendChild(row);
-          }
-        }
-      } catch (e) {
-        menu.textContent = 'Не удалось загрузить меню';
+      <button type="submit">Зарегистрироваться</button>
+    </form>
+
+    <div id="registerMessage" class="message"></div>
+  </div>
+</div>
+
+<script>
+  const API = '/api/v1';
+
+  let currentUser = null;
+  let orders = [];
+
+  const menu = document.getElementById('menu');
+  const orderSelect = document.getElementById('order');
+  const plannedInput = document.getElementById('plannedTime');
+  const actualInput = document.getElementById('actualTime');
+  const result = document.getElementById('result');
+
+  const loginModal = document.getElementById('loginModal');
+  const registerModal = document.getElementById('registerModal');
+
+  // Открытие и закрытие окон
+  document.getElementById('openLogin').addEventListener('click', () => {
+    loginModal.classList.add('active');
+  });
+
+  document.getElementById('openRegister').addEventListener('click', () => {
+    registerModal.classList.add('active');
+  });
+
+  document.getElementById('closeLogin').addEventListener('click', () => {
+    loginModal.classList.remove('active');
+  });
+
+  document.getElementById('closeRegister').addEventListener('click', () => {
+    registerModal.classList.remove('active');
+  });
+
+  // Закрытие окна при нажатии вне его
+  [loginModal, registerModal].forEach(modal => {
+    modal.addEventListener('click', event => {
+      if (event.target === modal) {
+        modal.classList.remove('active');
       }
-    }
+    });
+  });
 
-    // Список заказов для выбора
-    async function loadOrders() {
+  // Авторизация
+  document.getElementById('loginForm')
+    .addEventListener('submit', async event => {
+      event.preventDefault();
+
+      const message = document.getElementById('loginMessage');
+      message.className = 'message';
+      message.textContent = 'Выполняется вход…';
+
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
       try {
-        const body = await fetch(API + '/orders').then((r) => r.json());
-        orders = body.data;
-        for (const o of orders) {
-          const opt = document.createElement('option');
-          opt.value = o.id;
-          opt.textContent = `${o.orderNumber} (стол ${o.tableNumber})`;
-          orderSelect.appendChild(opt);
+        const response = await fetch(API + '/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, password })
+        });
+
+        const body = await response.json();
+
+        if (!response.ok) {
+          message.className = 'message error';
+          message.textContent =
+            body.error?.message || 'Не удалось войти';
+          return;
         }
-        fillPlanned();
-      } catch (e) {
-        result.className = 'error';
-        result.textContent = 'Не удалось загрузить заказы';
+
+        currentUser = body.data;
+
+        document.getElementById('userInfo').textContent =
+          currentUser.fullName + ' (' + currentUser.role + ')';
+
+        document.getElementById('accountBar').style.display = 'flex';
+        document.getElementById('openLogin').style.display = 'none';
+        document.getElementById('openRegister').style.display = 'none';
+
+        loginModal.classList.remove('active');
+        document.getElementById('loginForm').reset();
+        message.textContent = '';
+
+      } catch (error) {
+        message.className = 'message error';
+        message.textContent = 'Не удалось связаться с сервером';
       }
-    }
+    });
 
-    function fillPlanned() {
-      const order = orders.find((o) => o.id === orderSelect.value);
+  // Регистрация
+  document.getElementById('registerForm')
+    .addEventListener('submit', async event => {
+      event.preventDefault();
 
-      if (order) {
-        const time = String(order.plannedServeTime).match(
-          /(\d{2})[:.](\d{2})[:.](\d{2})/
+      const message = document.getElementById('registerMessage');
+
+      const fullName = document.getElementById('registerName').value.trim();
+      const email = document.getElementById('registerEmail').value.trim();
+      const password = document.getElementById('registerPassword').value;
+
+      message.className = 'message';
+      message.textContent = 'Выполняется регистрация…';
+
+      try {
+        const response = await fetch(API + '/auth/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            fullName,
+            email,
+            password
+          })
+        });
+
+        const body = await response.json();
+
+        if (!response.ok) {
+          message.className = 'message error';
+          message.textContent =
+            body.error?.message || 'Не удалось зарегистрироваться';
+          return;
+        }
+
+        message.className = 'message good';
+        message.textContent =
+          'Регистрация прошла успешно! Теперь можно войти в систему.';
+
+        document.getElementById('registerForm').reset();
+
+      } catch (error) {
+        message.className = 'message error';
+        message.textContent = 'Не удалось связаться с сервером';
+      }
+    });
+
+  // Загрузка меню
+  async function loadMenu() {
+    try {
+      const [cats, dishes] = await Promise.all([
+        fetch(API + '/dish-categories').then(r => r.json()),
+        fetch(API + '/dishes').then(r => r.json())
+      ]);
+
+      menu.innerHTML = '';
+
+      for (const cat of cats.data) {
+        const items = dishes.data.filter(
+          d => d.categoryCode === cat.code
         );
 
-        plannedInput.value = time
-          ? `${time[1]}.${time[2]}.${time[3]}`
-          : '';
-      }
-    }
+        if (items.length === 0) continue;
 
-    const RESULT_TEXT = {
-      LATE: 'Заказ подан позже планового времени',
-      EARLY: 'Заказ подан раньше планового времени',
-      ON_TIME: 'Заказ подан точно в срок',
-    };
+        const title = document.createElement('h3');
+        title.textContent = cat.title;
+        menu.appendChild(title);
 
-    // Отправка двух значений времени на сервер
-    async function calculate() {
-      const query = new URLSearchParams({
-        plannedTime: plannedInput.value,
-        actualTime: actualInput.value,
-      });
-      result.className = '';
-      try {
-        const response = await fetch(API + '/serve-time-diff?' + query);
-        const body = await response.json();
-        if (response.ok) {
-          result.className = body.data.result === 'LATE' ? 'error' : 'good';
-          result.textContent = `Прошло секунд: ${body.data.seconds}. ${RESULT_TEXT[body.data.result]}.`;
-        } else {
-          result.className = 'error';
-          result.textContent = 'Ошибка: ' + body.error.details[0].message;
+        for (const d of items) {
+          const row = document.createElement('div');
+          row.className = 'dish';
+
+          const left = document.createElement('span');
+          left.textContent = d.name + ' ';
+
+          const weight = document.createElement('small');
+          weight.textContent = `${d.weightGrams} г`;
+          left.appendChild(weight);
+
+          if (!d.isAvailable) {
+            const stop = document.createElement('span');
+            stop.className = 'stop';
+            stop.textContent = ' — в стоп-листе';
+            left.appendChild(stop);
+          }
+
+          const price = document.createElement('strong');
+          price.textContent =
+            Number(d.price).toFixed(2) + ' BYN';
+
+          row.append(left, price);
+          menu.appendChild(row);
         }
-      } catch (e) {
-        result.className = 'error';
-        result.textContent = 'Не удалось связаться с сервером';
       }
-    }
 
-    orderSelect.addEventListener('change', fillPlanned);
-    document.getElementById('send').addEventListener('click', calculate);
-    loadMenu();
-    loadOrders();
-  </script>
+    } catch (error) {
+      menu.textContent = 'Не удалось загрузить меню';
+    }
+  }
+
+  // Загрузка заказов
+  async function loadOrders() {
+    try {
+      const response = await fetch(API + '/orders');
+      const body = await response.json();
+
+      if (!response.ok) {
+        throw new Error('Ошибка загрузки заказов');
+      }
+
+      orders = body.data;
+      orderSelect.innerHTML = '';
+
+      for (const o of orders) {
+        const opt = document.createElement('option');
+        opt.value = o.id;
+        opt.textContent =
+          `${o.orderNumber} (стол ${o.tableNumber})`;
+        orderSelect.appendChild(opt);
+      }
+
+      fillPlanned();
+
+    } catch (error) {
+      result.className = 'error';
+      result.textContent = 'Не удалось загрузить заказы';
+    }
+  }
+
+  // Подстановка планового времени
+  function fillPlanned() {
+    const order = orders.find(
+      o => o.id === orderSelect.value
+    );
+
+    if (order) {
+      const time = String(order.plannedServeTime).match(
+        /(\d{2})[:.](\d{2})[:.](\d{2})/
+      );
+
+      plannedInput.value = time
+        ? `${time[1]}.${time[2]}.${time[3]}`
+        : '';
+    }
+  }
+
+  const RESULT_TEXT = {
+    LATE: 'Заказ подан позже планового времени',
+    EARLY: 'Заказ подан раньше планового времени',
+    ON_TIME: 'Заказ подан точно в срок'
+  };
+
+  // Расчёт времени подачи
+  async function calculate() {
+    const query = new URLSearchParams({
+      plannedTime: plannedInput.value,
+      actualTime: actualInput.value
+    });
+
+    result.className = '';
+
+    try {
+      const response = await fetch(
+        API + '/serve-time-diff?' + query
+      );
+
+      const body = await response.json();
+
+      if (response.ok) {
+        result.className =
+          body.data.result === 'LATE' ? 'error' : 'good';
+
+        result.textContent =
+          `Прошло секунд: ${body.data.seconds}. ` +
+          `${RESULT_TEXT[body.data.result]}.`;
+
+      } else {
+        result.className = 'error';
+        result.textContent =
+          body.error?.details?.[0]?.message ||
+          'Ошибка расчёта времени';
+      }
+
+    } catch (error) {
+      result.className = 'error';
+      result.textContent = 'Не удалось связаться с сервером';
+    }
+  }
+
+  // Выход из аккаунта
+  document.getElementById('logoutButton')
+    .addEventListener('click', async () => {
+      try {
+        await fetch(API + '/auth/logout', {
+          method: 'POST',
+          headers: {
+            'X-User-Id': currentUser.id
+          }
+        });
+      } catch (error) {
+        console.error('Ошибка выхода:', error);
+      }
+
+      currentUser = null;
+
+      document.getElementById('accountBar').style.display = 'none';
+      document.getElementById('openLogin').style.display = '';
+      document.getElementById('openRegister').style.display = '';
+
+    });
+
+  orderSelect.addEventListener('change', fillPlanned);
+
+  document.getElementById('send')
+    .addEventListener('click', calculate);
+
+  // При открытии сайта меню и заказы загружаются сразу
+  loadMenu();
+  loadOrders();
+</script>
+
 </body>
 </html>
